@@ -1,131 +1,267 @@
-#include <iostream>  // Enables keyboard input and screen output.
-
-#include <vector>  // Enables vectors that can grow or shrink.
-
-#include <string>  // Enables the string type for names.
-
-#include <fstream>  // Enables reading and writing text files.
-
-#include <iomanip>  // Enables decimal output formatting.
-
-using namespace std;  // Allows standard commands without std::.
-
-vector<string> names;  // Stores student names in a vector.
-
-vector<int> grades;  // Stores grades at matching indexes.
-
-void showStatistics() {  // Starts the statistics function; returns no value.
-
-    if (grades.size() == 0) {  // Checks whether there are no grades.
-
-        cout << "No student records." << endl;  // Displays a message when the gradebook is empty.
-
-        return;  // Leaves the function to avoid invalid access or division.
-
-    }  // Ends the empty-gradebook check.
-
-    int total = 0, count = 0, threshold;  // Starts total and counter at zero; declares the cutoff.
-
-    int highest = grades[0], lowest = grades[0];  // Uses the first grade as the starting maximum and minimum.
-
-    cout << "Enter grade threshold: ";  // Asks the user for a cutoff grade.
-
-    if (!(cin >> threshold) || threshold < 0 || threshold > 100) {  // Rejects failed input or a value outside 0–100.
-
-        cout << "Invalid threshold." << endl;  // Displays an error for an invalid cutoff.
-
-        return;  // Leaves the statistics function.
-
-    }  // Ends the cutoff validation block.
-
-Statistics (part 2)
-
-    for (int i = 0; i < grades.size(); i++) {  // Visits each grade, starting at index zero.
-
-        total += grades[i];  // Adds the current grade to the running total.
-
-        if (grades[i] > highest)  // Checks whether this grade exceeds the current maximum.
-
-            highest = grades[i];  // Replaces the maximum with the current grade.
-
-        if (grades[i] < lowest)  // Checks whether this grade is below the current minimum.
-
-            lowest = grades[i];  // Replaces the minimum with the current grade.
-
-        if (grades[i] > threshold)  // Checks whether this grade is strictly above the cutoff.
-
-            count++;  // Adds one to the number of qualifying grades.
-
-    }  // Ends the loop after all grades have been visited.
-
-    double average = (double)total / grades.size();  // Converts total to double before dividing to keep decimals.
-
-    cout << "Total: " << total << endl;  // Displays the sum of all grades.
-
-    cout << fixed << setprecision(2);  // Formats decimal output to two places.
-
-    cout << "Average: " << average << endl;  // Displays the calculated average.
-
-    cout << "Highest: " << highest << endl;  // Displays the largest grade.
-
-    cout << "Lowest: " << lowest << endl;  // Displays the smallest grade.
-
-    cout << "Above threshold: " << count << endl;  // Displays how many grades exceeded the cutoff.
-
-}  // Ends the statistics function.
-
-Saving and loading records
-
-void saveToFile() {  // Starts the function that saves student records.
-
-    ofstream outFile;  // Declares an output file stream for writing.
-
-    outFile.open("gradebook.txt");  // Opens the text file, replacing its old contents.
-
-    if (!outFile.is_open()) {  // Checks whether opening the file failed.
-
-        cerr << "Unable to save records." << endl;  // Displays a file-opening error.
-
-        return;  // Leaves the function without attempting to write.
-
-    }  // Ends the file-opening check.
-
-    for (int i = 0; i < grades.size(); i++) {  // Visits each student record by index.
-
-        outFile << names[i] << " " << grades[i] << endl;  // Writes the matching name and grade on one line.
-
-    }  // Ends the loop after all records are written.
-
-    outFile.close();  // Closes the output file.
-
-}  // Ends the saving function.
-
-void loadFromFile() {  // Starts the function that restores saved records.
-
-    ifstream inFile;  // Declares an input file stream for reading.
-
-    inFile.open("gradebook.txt");  // Opens the previously saved text file.
-
-    if (!inFile.is_open()) {  // Checks whether the file could not be opened.
-
-        cout << "No saved file could be opened." << endl;  // Reports that the saved file is unavailable.
-
-        return;  // Leaves the function so the program can continue.
-
-    }  // Ends the file-opening check.
-
-    string name;  // Temporarily holds a student name read from the file.
-
-    int grade;  // Temporarily holds a grade read from the file.
-
-    while (inFile >> name >> grade) {  // Repeats while a complete name and grade can be read.
-
-        names.push_back(name);  // Adds the name to the end of the names vector.
-
-        grades.push_back(grade);  // Adds the matching grade to the end of the grades vector.
-
-    }  // Ends the loop when reading fails or reaches the end.
-
-    inFile.close();  // Closes the input file.
-
-}  // Ends the loading function.
+#include <iostream>   // ALL: Keyboard input and screen output
+#include <vector>     // ALL: Vectors that grow and shrink
+#include <string>     // ALL: The string type for names
+#include <fstream>    // ALL: Reading and writing text files
+#include <iomanip>    // ALL: Formatting (setw, setprecision)
+using namespace std;  // ALL: Use standard names without std::
+
+vector<string> names;            // ALL: Parallel vector: student names
+vector<double> examScores;       // ALL: Parallel vector: exam scores (same index = same student)
+vector<double> homeworkAverages; // ALL: Parallel vector: homework averages (same index)
+
+// ===================== PART 1: JUSTIN (Menu, Add, Display) =====================
+
+void showMenu() {  // JT: Prints the menu; returns nothing
+    cout << "\n===== Gradebook Manager =====" << endl;  // JT: Title
+    cout << "1. Add a student" << endl;                 // JT: Option 1
+    cout << "2. Display all students" << endl;          // JT: Option 2
+    cout << "3. Search by name" << endl;                // JT: Option 3
+    cout << "4. Update or delete a student" << endl;    // JT: Option 4
+    cout << "5. Sort by exam score" << endl;            // JT: Option 5
+    cout << "6. Show statistics" << endl;               // JT: Option 6
+    cout << "7. Save and exit" << endl;                 // JT: Option 7
+    cout << "Enter your choice: ";                      // JT: Prompt
+}  // JT: End of showMenu
+
+double getValidScore(string prompt) {  // JT: Asks until the user enters 0-100; returns it
+    double score;  // JT: Holds the number typed
+    cout << prompt;  // JT: Shows what to enter
+    while (!(cin >> score) || score < 0 || score > 100) {  // JT: Loop while input fails or is out of range
+        cin.clear();  // JT: Clears the error state after bad input
+        cin.ignore(1000, '\n');  // JT: Throws away the bad characters
+        cout << "Invalid. Enter a number from 0 to 100: ";  // JT: Asks again
+    }  // JT: End of validation loop
+    cin.ignore(1000, '\n');  // JT: Removes leftover newline so getline works later
+    return score;  // JT: Sends the valid score back
+}  // JT: End of getValidScore
+
+void addStudent() {  // JT: Adds one student to all three vectors
+    string name;  // JT: Temporary name
+    cout << "Enter student name: ";  // JT: Prompt
+    getline(cin, name);  // JT: Reads the full name including spaces
+    if (name == "") {  // JT: Rejects an empty name
+        cout << "Name cannot be empty." << endl;  // JT: Error message
+        return;  // JT: Leaves without adding
+    }  // JT: End of empty check
+    double exam = getValidScore("Enter exam score (0-100): ");  // JT: Gets a valid exam score
+    double hw = getValidScore("Enter homework average (0-100): ");  // JT: Gets a valid homework average
+    names.push_back(name);  // JT: Adds name to the end of names
+    examScores.push_back(exam);  // JT: Adds exam at the same index
+    homeworkAverages.push_back(hw);  // JT: Adds homework at the same index
+    cout << "Student added." << endl;  // JT: Confirms success
+}  // JT: End of addStudent
+
+void displayStudents() {  // JT: Shows every record in columns
+    if (names.size() == 0) {  // JT: Checks for an empty gradebook
+        cout << "No student records." << endl;  // JT: Empty message
+        return;  // JT: Leaves the function
+    }  // JT: End of empty check
+    cout << fixed << setprecision(2);  // JT: Shows two decimal places
+    cout << left << setw(5) << "#" << setw(20) << "Name" << setw(10) << "Exam" << "Homework" << endl;  // JT: Column headings
+    for (int i = 0; i < names.size(); i++) {  // JT: Visits each student by index
+        cout << left << setw(5) << i + 1 << setw(20) << names[i]  // JT: Row number and name
+             << setw(10) << examScores[i] << homeworkAverages[i] << endl;  // JT: Exam and homework
+    }  // JT: End of display loop
+}  // JT: End of displayStudents
+
+// ===================== PART 2: ADONIS (Search, Update/Delete, Sort) =====================
+
+int findStudent(string target) {  // A: Linear search; returns index or -1
+    for (int i = 0; i < names.size(); i++) {  // A: Start at index 0 and go to the end
+        if (names[i] == target) {  // A: Compares each stored name with the target
+            return i;  // A: Match found: return its position
+        }  // A: End of match check
+    }  // A: End of search loop
+    return -1;  // A: End reached with no match: not found
+}  // A: End of findStudent
+
+void searchStudent() {  // A: Menu option 3: asks for a name and reports the result
+    string target;  // A: Name to look for
+    cout << "Enter name to search: ";  // A: Prompt
+    getline(cin, target);  // A: Reads the name
+    int index = findStudent(target);  // A: Calls the linear search
+    if (index == -1) {  // A: -1 means not found
+        cout << "Student not found." << endl;  // A: Not-found message
+    } else {  // A: Otherwise it was found
+        cout << "Found at position " << index + 1 << ": " << names[index]  // A: Reports position and name
+             << " | Exam: " << examScores[index]  // A: Shows exam score
+             << " | Homework: " << homeworkAverages[index] << endl;  // A: Shows homework average
+    }  // A: End of if/else
+}  // A: End of searchStudent
+
+void updateOrDeleteStudent() {  // A: Menu option 4: change or remove a student
+    string target;  // A: Name to modify
+    cout << "Enter name of student: ";  // A: Prompt
+    getline(cin, target);  // A: Reads the name
+    int index = findStudent(target);  // A: Finds the student
+    if (index == -1) {  // A: Not found
+        cout << "Student not found." << endl;  // A: Error message
+        return;  // A: Leaves the function
+    }  // A: End of not-found check
+    int choice;  // A: Update or delete choice
+    cout << "1. Update scores  2. Delete student: ";  // A: Prompt
+    if (!(cin >> choice)) {  // A: Handles non-numeric input
+        cin.clear();  // A: Clears the error
+        cin.ignore(1000, '\n');  // A: Discards bad input
+        cout << "Invalid selection." << endl;  // A: Error message
+        return;  // A: Leaves the function
+    }  // A: End of input check
+    cin.ignore(1000, '\n');  // A: Removes leftover newline
+    if (choice == 1) {  // A: Update path
+        examScores[index] = getValidScore("New exam score (0-100): ");  // A: Replaces the exam score
+        homeworkAverages[index] = getValidScore("New homework average (0-100): ");  // A: Replaces the homework average
+        cout << "Student updated." << endl;  // A: Confirms update
+    } else if (choice == 2) {  // A: Delete path
+        names.erase(names.begin() + index);  // A: Removes the name
+        examScores.erase(examScores.begin() + index);  // A: Removes the exam score
+        homeworkAverages.erase(homeworkAverages.begin() + index);  // A: Removes the homework average
+        cout << "Student deleted." << endl;  // A: Confirms delete
+    } else {  // A: Any other number
+        cout << "Invalid selection." << endl;  // A: Error message
+    }  // A: End of choice checks
+}  // A: End of updateOrDeleteStudent
+
+void swapValues(double* a, double* b) {  // A: POINTER parameters: receive addresses of two doubles
+    double temp = *a;  // A: Saves the value a points to
+    *a = *b;  // A: Puts b's value into a's location
+    *b = temp;  // A: Puts saved value into b's location
+}  // A: End of swapValues
+
+void swapStudent(int i, int j) {  // A: Swaps ALL fields of two students so records stay together
+    string tempName = names[i];  // A: Saves name i
+    names[i] = names[j];  // A: Copies name j into i
+    names[j] = tempName;  // A: Puts saved name into j
+    swapValues(&examScores[i], &examScores[j]);  // A: Swaps exams using pointers
+    swapValues(&homeworkAverages[i], &homeworkAverages[j]);  // A: Swaps homework using pointers
+}  // A: End of swapStudent
+
+void sortStudents() {  // A: Menu option 5: bubble sort by exam score
+    if (names.size() < 2) {  // A: Nothing to sort with fewer than two
+        cout << "Not enough records to sort." << endl;  // A: Message
+        return;  // A: Leaves the function
+    }  // A: End of size check
+    int order;  // A: 1 = ascending, 2 = descending
+    cout << "1. Ascending  2. Descending: ";  // A: Prompt
+    if (!(cin >> order) || (order != 1 && order != 2)) {  // A: Rejects bad input
+        cin.clear();  // A: Clears the error
+        cin.ignore(1000, '\n');  // A: Discards bad input
+        cout << "Invalid selection." << endl;  // A: Error message
+        return;  // A: Leaves the function
+    }  // A: End of validation
+    cin.ignore(1000, '\n');  // A: Removes leftover newline
+    for (int i = 0; i < names.size() - 1; i++) {  // A: Outer loop: number of passes
+        for (int j = 0; j < names.size() - 1 - i; j++) {  // A: Inner loop: compare neighbors
+            bool outOfOrder;  // A: True if the pair must be swapped
+            if (order == 1)  // A: Ascending?
+                outOfOrder = examScores[j] > examScores[j + 1];  // A: Left bigger than right
+            else  // A: Descending
+                outOfOrder = examScores[j] < examScores[j + 1];  // A: Left smaller than right
+            if (outOfOrder)  // A: If the pair is in the wrong order
+                swapStudent(j, j + 1);  // A: Swap the whole student record
+        }  // A: End of inner loop
+    }  // A: End of outer loop
+    cout << "Students sorted by exam score." << endl;  // A: Confirms sort
+}  // A: End of sortStudents
+
+// ===================== PART 3: JUAN (Statistics, Save, Load) =====================
+
+int countAboveScore(double threshold) {  // JN: Counts exam scores above a cutoff
+    int count = 0;  // JN: Counter starts at zero
+    for (int i = 0; i < examScores.size(); i++) {  // JN: Visits each exam score
+        if (examScores[i] > threshold)  // JN: Strictly above the cutoff?
+            count++;  // JN: Adds one to the counter
+    }  // JN: End of loop
+    return count;  // JN: Returns the count
+}  // JN: End of countAboveScore
+
+void showStatistics() {  // JN: Menu option 6: statistics on exam scores
+    if (examScores.size() == 0) {  // JN: Checks for no records
+        cout << "No student records." << endl;  // JN: Empty message
+        return;  // JN: Avoids invalid access or dividing by zero
+    }  // JN: End of empty check
+    double total = 0;  // JN: Accumulator starts at zero
+    double highest = examScores[0], lowest = examScores[0];  // JN: First score is the starting max and min
+    for (int i = 0; i < examScores.size(); i++) {  // JN: Visits each score
+        total += examScores[i];  // JN: Adds score to the running total
+        if (examScores[i] > highest)  // JN: New maximum?
+            highest = examScores[i];  // JN: Replace maximum
+        if (examScores[i] < lowest)  // JN: New minimum?
+            lowest = examScores[i];  // JN: Replace minimum
+    }  // JN: End of loop
+    double average = total / examScores.size();  // JN: Average = total / number of students
+    double threshold;  // JN: User's cutoff
+    cout << "Enter score threshold: ";  // JN: Prompt
+    if (!(cin >> threshold) || threshold < 0 || threshold > 100) {  // JN: Rejects failed or out-of-range input
+        cin.clear();  // JN: Clears the error
+        cin.ignore(1000, '\n');  // JN: Discards bad input
+        cout << "Invalid threshold." << endl;  // JN: Error message
+        return;  // JN: Leaves the function
+    }  // JN: End of validation
+    cin.ignore(1000, '\n');  // JN: Removes leftover newline
+    cout << fixed << setprecision(2);  // JN: Two decimal places
+    cout << "Total: " << total << endl;  // JN: Shows total
+    cout << "Average: " << average << endl;  // JN: Shows average
+    cout << "Highest: " << highest << endl;  // JN: Shows highest
+    cout << "Lowest: " << lowest << endl;  // JN: Shows lowest
+    cout << "Above threshold: " << countAboveScore(threshold) << endl;  // JN: Shows count from helper function
+}  // JN: End of showStatistics
+
+void saveToFile() {  // JN: Writes all records to gradebook.txt
+    ofstream outFile;  // JN: Output file stream
+    outFile.open("gradebook.txt");  // JN: Opens file, replacing old contents
+    if (!outFile.is_open()) {  // JN: Did opening fail?
+        cerr << "Unable to save records." << endl;  // JN: Error message
+        return;  // JN: Leaves without writing
+    }  // JN: End of check
+    for (int i = 0; i < names.size(); i++) {  // JN: Visits each student
+        outFile << names[i] << endl;  // JN: Line 1: name
+        outFile << examScores[i] << " " << homeworkAverages[i] << endl;  // JN: Line 2: exam and homework
+    }  // JN: End of loop
+    outFile.close();  // JN: Closes the file
+}  // JN: End of saveToFile
+
+void loadFromFile() {  // JN: Reads saved records at program start
+    ifstream inFile;  // JN: Input file stream
+    inFile.open("gradebook.txt");  // JN: Opens the saved file
+    if (!inFile.is_open()) {  // JN: Missing file?
+        cout << "No saved file found. Starting empty." << endl;  // JN: Reports it
+        return;  // JN: Program continues with empty vectors
+    }  // JN: End of check
+    string name;  // JN: Temporary name
+    double exam, hw;  // JN: Temporary scores
+    while (getline(inFile, name) && inFile >> exam >> hw) {  // JN: Repeat while a full record can be read
+        inFile.ignore(1000, '\n');  // JN: Skips the end of the score line
+        names.push_back(name);  // JN: Adds name
+        examScores.push_back(exam);  // JN: Adds exam score
+        homeworkAverages.push_back(hw);  // JN: Adds homework average
+    }  // JN: End of loop
+    inFile.close();  // JN: Closes the file
+}  // JN: End of loadFromFile
+
+// ===================== MAIN: connects all three parts =====================
+
+int main() {  // ALL: Short main (top-down design): only calls functions
+    loadFromFile();  // ALL: Part 3 (Juan): load saved records first
+    int choice;  // ALL: Holds the menu choice
+    do {  // ALL: do...while keeps the menu running
+        showMenu();  // ALL: Part 1 (Justin): show menu
+        if (!(cin >> choice)) {  // ALL: Non-number typed?
+            cin.clear();  // ALL: Clear error
+            cin.ignore(1000, '\n');  // ALL: Discard bad input
+            choice = 0;  // ALL: Forces the default case
+        } else {  // ALL: Number typed
+            cin.ignore(1000, '\n');  // ALL: Remove leftover newline
+        }  // ALL: End of input check
+        switch (choice) {  // ALL: Chooses what to run
+            case 1: addStudent(); break;            // JT: Part 1
+            case 2: displayStudents(); break;       // JT: Part 1
+            case 3: searchStudent(); break;         // A: Part 2
+            case 4: updateOrDeleteStudent(); break; // A: Part 2
+            case 5: sortStudents(); break;          // A: Part 2
+            case 6: showStatistics(); break;        // JN: Part 3
+            case 7: saveToFile(); cout << "Saved. Goodbye!" << endl; break;  // JN: Part 3 saves, then loop ends
+            default: cout << "Invalid choice. Enter 1-7." << endl;  // ALL: Bad menu input
+        }  // ALL: End of switch
+    } while (choice != 7);  // ALL: Repeat until Exit
+    return 0;  // ALL: Program ends normally
+}  // ALL: End of main
